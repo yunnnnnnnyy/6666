@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>紙盒包裝任務抽抽樂</title>
+<style>
+:root{--ink:#28323c;--muted:#687582;--paper:#fffdf9;--bg:#f5f2eb;--accent:#bd7b3d;--accent2:#f3e3d1;--line:#e8dfd3;--green:#397a58;--red:#a64b43}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Noto Sans TC","Microsoft JhengHei",sans-serif}
+button,input,textarea,select{font:inherit}
+.wrap{max-width:820px;margin:0 auto;padding:22px 16px 48px}
+header{text-align:center;margin:8px 0 20px}
+header .emoji{font-size:42px}
+h1{font-size:clamp(25px,5vw,34px);margin:4px 0;color:#70451f}
+.sub{color:var(--muted);font-size:15px}
+.panel{background:var(--paper);border:1px solid var(--line);border-radius:20px;padding:20px;margin:14px 0;box-shadow:0 3px 12px #4d38200a}
+h2{font-size:20px;margin:0 0 14px}
+.instruction{background:#fff7ed;border:2px solid #e8c9a8;border-radius:17px;padding:22px 16px;text-align:center;margin:12px 0}
+.instruction-label{font-size:13px;color:#8b6039;font-weight:700;letter-spacing:.08em;margin-bottom:10px}
+.sentence{font-size:clamp(21px,4.4vw,30px);line-height:1.65;font-weight:750;letter-spacing:.015em}
+.clause{display:inline;white-space:nowrap}
+.actions{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:16px}
+button{border:0;border-radius:13px;padding:12px 18px;font-weight:700;cursor:pointer;transition:.15s}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid #6a9fc7;outline-offset:2px}
+button:disabled{opacity:.45;cursor:not-allowed}
+.primary{background:var(--accent);color:white}
+.secondary{background:#eee8df;color:#44382d}
+.outline{background:white;border:1px solid var(--line);color:var(--ink)}
+button:not(:disabled):active{transform:scale(.98)}
+.big{font-size:19px;padding:15px 22px}
+.meta{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;color:var(--muted);font-size:14px;margin-top:10px}
+.hidden{display:none!important}
+.check-item{border:1px solid var(--line);border-radius:15px;padding:15px;margin:12px 0;background:#fff}
+.check-top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.tag{font-size:12px;font-weight:750;background:#e8f0f5;color:#385b72;padding:5px 9px;border-radius:99px}
+.question{font-size:clamp(18px,3.5vw,23px);font-weight:750;line-height:1.5;margin:6px 0 12px}
+.choice{display:flex;gap:10px}
+.choice label{flex:1;text-align:center;border:2px solid var(--line);border-radius:12px;padding:11px 8px;font-weight:750;cursor:pointer}
+.choice input{accent-color:var(--accent);width:18px;height:18px;vertical-align:middle;margin-right:5px}
+.choice label:has(input:checked){border-color:var(--accent);background:#fff5e9}
+.feedback{border-radius:15px;padding:17px;margin-top:14px;font-size:18px;font-weight:750}
+.feedback.good{background:#eaf4ed;color:#276044}
+.feedback.retry{background:#fff0e9;color:#8a4438}
+.settings summary{cursor:pointer;font-weight:750;font-size:17px}
+.settings-content{padding-top:15px}
+.field{margin:13px 0}
+.field label{display:block;font-weight:700;margin-bottom:6px}
+textarea,input[type=text],select{width:100%;border:1px solid #d8cfc3;border-radius:10px;padding:11px;background:white;color:var(--ink)}
+textarea{min-height:110px;resize:vertical}
+.hint{font-size:13px;color:var(--muted);margin-top:5px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.small{font-size:13px;color:var(--muted)}
+.status{text-align:center;color:var(--muted);font-size:13px;margin-top:12px}
+footer{text-align:center;color:var(--muted);font-size:12px;margin-top:22px}
+@media(max-width:560px){.wrap{padding:14px 11px 32px}.panel{padding:15px}.grid{grid-template-columns:1fr}.instruction{padding:18px 10px}.sentence{font-size:21px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="emoji">📦</div>
+  <h1>紙盒包裝任務抽抽樂</h1>
+  <div class="sub">抽取任務・完成包裝・檢查工作</div>
+</header>
+
+<section class="panel">
+  <h2>🎯 包裝任務</h2>
+  <div class="instruction">
+    <div class="instruction-label">本次工作指令</div>
+    <div id="instruction" class="sentence" aria-live="polite">按下「抽取任務」開始！</div>
+    <div class="actions">
+      <button id="listenInstruction" class="secondary" disabled>🔊 聽指令</button>
+    </div>
+  </div>
+  <div class="actions">
+    <button id="drawBtn" class="primary big">🎲 抽取任務</button>
+    <button id="completeBtn" class="outline big" disabled>✓ 完成</button>
+  </div>
+  <div class="meta" id="taskMeta"></div>
+  <div class="status" id="status" aria-live="polite">抽取任務後，依照指令完成包裝。</div>
+</section>
+
+<section id="checkPanel" class="panel hidden">
+  <h2>📋 工作檢核表</h2>
+  <p class="small">依照實際完成的情況，選擇「是」或「否」。每一題都可以按「聽」播放語音。</p>
+  <div id="checks"></div>
+  <div class="actions">
+    <button id="submitCheck" class="primary big">送出檢核</button>
+    <button id="editCheck" class="outline">重新檢查</button>
+  </div>
+  <div id="feedback" class="feedback hidden" role="status" aria-live="polite"></div>
+</section>
+
+<details class="panel settings">
+  <summary>⚙️ 任務設定（教師使用）</summary>
+  <div class="settings-content">
+    <div class="field">
+      <label for="mode">抽籤模式</label>
+      <select id="mode">
+        <option value="single">初階：一種物品（固定一個）</option>
+        <option value="different">進階：兩種不同物品</option>
+        <option value="same">進階：多個相同物品</option>
+      </select>
+      <div class="hint">預設為初階模式；可依學生能力切換。</div>
+    </div>
+    <div class="grid">
+      <div class="field" id="quantityField">
+        <label for="quantity">相同物品數量</label>
+        <select id="quantity"><option>2</option><option>3</option><option>4</option><option>5</option></select>
+      </div>
+      <div class="field">
+        <label for="differentCount">不同物品數量</label>
+        <select id="differentCount"><option>2</option><option>3</option></select>
+      </div>
+    </div>
+    <div class="field">
+      <label for="items">物品清單（每行一項）</label>
+      <textarea id="items">麵包
+餅乾
+橡皮擦
+鉛筆
+積木
+小球
+衛生紙
+水果</textarea>
+    </div>
+    <div class="field">
+      <label for="students">學生姓名清單（每行一位）</label>
+      <textarea id="students">小明
+小華
+小美
+小宇
+小安
+小君</textarea>
+    </div>
+    <div class="actions">
+      <button id="saveSettings" class="primary">套用設定</button>
+      <button id="resetSettings" class="outline">恢復範例清單</button>
+    </div>
+    <p class="hint">語音使用裝置支援的繁體中文語音。若沒有聲音，請確認裝置音量及瀏覽器語音功能。</p>
+  </div>
+</details>
+<footer>教師可依班級名單及教學進度調整抽籤內容。</footer>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const defaultItems = ["麵包","餅乾","橡皮擦","鉛筆","積木","小球","衛生紙","水果"];
+const defaultStudents = ["小明","小華","小美","小宇","小安","小君"];
+let items = [...defaultItems], students = [...defaultStudents], task = null, checkState = {};
+
+function lines(value){return value.split(/\r?\n/).map(s=>s.trim()).filter(Boolean)}
+function choose(arr){return arr[Math.floor(Math.random()*arr.length)]}
+function speak(text){
+  if(!("speechSynthesis" in window)){alert("這個瀏覽器目前不支援語音播放，請改用支援語音的瀏覽器。");return}
+  speechSynthesis.cancel();
+  const utter = new SpeechSynthesisUtterance(text);
+  utter.lang = "zh-TW"; utter.rate = 0.88; utter.pitch = 1;
+  const voices = speechSynthesis.getVoices();
+  const zh = voices.find(v => v.lang && v.lang.toLowerCase().includes("zh-tw")) || voices.find(v => v.lang && v.lang.toLowerCase().startsWith("zh"));
+  if(zh) utter.voice = zh;
+  speechSynthesis.speak(utter);
+}
+// Keep each phrase intact; line wrapping is allowed only after punctuation.
+function renderSentence(el, text){
+  el.innerHTML = "";
+  const chunks = text.match(/[^，。！？；：]+[，。！？；：]?/g) || [text];
+  chunks.forEach((chunk,i)=>{
+    const span=document.createElement("span");
+    span.className="clause"; span.textContent=chunk;
+    el.appendChild(span);
+    if(i<chunks.length-1) el.appendChild(document.createTextNode(" "));
+  });
+}
+function currentMode(){return $("mode").value}
+function drawTask(){
+  if(!items.length || !students.length){alert("請先在任務設定中輸入物品及學生姓名。");return}
+  const mode=currentMode();
+  let selected=[];
+  if(mode==="single") selected=[choose(items)];
+  if(mode==="different"){
+    if(items.length<2){alert("兩種不同物品模式至少需要兩項物品。");return}
+    const pool=[...items];
+    for(let i=0;i<Math.min(Number($("differentCount").value),pool.length);i++){
+      const idx=Math.floor(Math.random()*pool.length); selected.push(pool.splice(idx,1)[0]);
+    }
+  }
+  if(mode==="same") selected=[choose(items)];
+  const student=choose(students);
+  const quantity=mode==="same"?Number($("quantity").value):1;
+  task={selected,student,quantity,mode};
+  let itemPhrase;
+  if(mode==="single") itemPhrase=selected[0];
+  else if(mode==="different") itemPhrase=selected.join("和");
+  else itemPhrase=quantity+"個"+selected[0];
+  const sentence=`請將${itemPhrase}放進紙盒，接著完成紙盒的組裝後，交給${student}。`;
+  task.sentence=sentence;
+  renderSentence($("instruction"),sentence);
+  $("listenInstruction").disabled=false;
+  $("completeBtn").disabled=false;
+  $("checkPanel").classList.add("hidden");
+  $("taskMeta").textContent=`物品：${itemPhrase}　｜　交付對象：${student}`;
+  $("status").textContent="請依照指令完成包裝工作。";
+  $("feedback").classList.add("hidden");
+}
+function makeCheck(question, key, tag){
+  const wrap=document.createElement("div");wrap.className="check-item";
+  const top=document.createElement("div");top.className="check-top";
+  const badge=document.createElement("span");badge.className="tag";badge.textContent=tag;
+  const listen=document.createElement("button");listen.className="secondary";listen.textContent="🔊 聽";
+  listen.addEventListener("click",()=>speak(question));
+  top.append(badge,listen);
+  const q=document.createElement("div");q.className="question";renderSentence(q,question);
+  const choices=document.createElement("div");choices.className="choice";
+  ["是","否"].forEach(value=>{
+    const label=document.createElement("label");
+    const radio=document.createElement("input");radio.type="radio";radio.name=key;radio.value=value;
+    radio.checked=checkState[key]===value;
+    radio.addEventListener("change",()=>{checkState[key]=value;$("feedback").classList.add("hidden")});
+    label.append(radio,document.createTextNode(value));choices.append(label);
+  });
+  wrap.append(top,q,choices);return wrap;
+}
+function showChecks(){
+  if(!task)return;
+  checkState={};
+  const container=$("checks");container.innerHTML="";
+  // Required order: recipient, package appearance, contents.
+  container.append(
+    makeCheck(`紙盒交給${task.student}了嗎？`,"recipient","第一關｜確認交付對象"),
+    makeCheck("紙盒組裝完成了嗎？","appearance","第二關｜檢查外觀")
+  );
+  task.selected.forEach((item,i)=>{
+    const question=task.mode==="same"
+      ? `紙盒裡面有${task.quantity}個${item}嗎？`
+      : `紙盒裡面有${item}嗎？`;
+    container.append(makeCheck(question,"content"+i,`第三關｜檢查內容物${task.selected.length>1?" "+(i+1):""}`));
+  });
+  $("checkPanel").classList.remove("hidden");
+  $("feedback").classList.add("hidden");
+  $("checkPanel").scrollIntoView({behavior:"smooth",block:"start"});
+}
+function submitChecks(){
+  const keys=["recipient","appearance",...task.selected.map((_,i)=>"content"+i)];
+  const missing=keys.filter(k=>!checkState[k]);
+  if(missing.length){$("feedback").className="feedback retry";$("feedback").textContent="還有題目沒有選擇喔！請完成每一題檢查。";return}
+  const no=keys.filter(k=>checkState[k]==="否");
+  if(no.length){
+    const labels={recipient:"交付對象",appearance:"紙盒外觀"};
+    const names=no.map(k=>labels[k]||"紙盒內容物");
+    $("feedback").className="feedback retry";
+    $("feedback").textContent="再檢查一次喔！請重新確認："+[...new Set(names)].join("、")+"。確認後再送出檢核。";
+  }else{
+    $("feedback").className="feedback good";
+    $("feedback").textContent="太棒了！所有檢查都完成了，任務成功！🎉";
+  }
+  $("feedback").classList.remove("hidden");
+}
+$("drawBtn").addEventListener("click",drawTask);
+$("listenInstruction").addEventListener("click",()=>{if(task)speak(task.sentence)});
+$("completeBtn").addEventListener("click",showChecks);
+$("submitCheck").addEventListener("click",submitChecks);
+$("editCheck").addEventListener("click",()=>{$("feedback").classList.add("hidden")});
+$("mode").addEventListener("change",()=>{
+  $("quantityField").classList.toggle("hidden",$("mode").value!=="same");
+  $("differentCount").disabled=$("mode").value!=="different";
+});
+$("saveSettings").addEventListener("click",()=>{
+  items=lines($("items").value);students=lines($("students").value);
+  alert("設定已套用！");
+});
+$("resetSettings").addEventListener("click",()=>{
+  $("items").value=defaultItems.join("\n");$("students").value=defaultStudents.join("\n");
+  items=[...defaultItems];students=[...defaultStudents];alert("已恢復範例清單。");
+});
+if("speechSynthesis" in window) speechSynthesis.getVoices();
+</script>
+</body>
+</html>
